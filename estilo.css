@@ -14,3 +14,7 @@ h2 { color: var(--escuro); margin-top: 32px; }
 .card b { display: block; margin-bottom: 4px; }
 footer { border-top: 1px solid #dde3e1; padding: 20px 24px; color: var(--suave); font-size: 14px; }
 a { color: #007a63; }
+header h1 { display: flex; align-items: center; gap: 14px; }
+header h1 .logo { width: 56px; height: 56px; border-radius: 13px; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+video.demo { width: 100%; border-radius: 14px; box-shadow: 0 4px 18px rgba(0,0,0,.15); background: #0b3d33; display: block; }
+.nota { color: var(--suave); font-size: 14px; margin-top: 6px; }
