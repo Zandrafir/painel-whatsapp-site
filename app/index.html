@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#008069">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Painel">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../img/favicon.png">
+<link rel="apple-touch-icon" href="../img/logo-192.png">
+<title>Painel no celular</title>
+<style>
+  :root { --verde: #008069; --verde2: #00a884; --fundo: #f0f2f5; --card: #fff; --txt: #111b21; --suave: #667781; --linha: #e9edef; --balao-eu: #d9fdd3; --balao: #fff; --chat: #efeae2; --verm: #e5484d; --lar: #d97706; }
+  @media (prefers-color-scheme: dark) { :root { --verde: #1f2c33; --fundo: #111b21; --card: #1f2c33; --txt: #e9edef; --suave: #8696a0; --linha: #2a3942; --balao-eu: #005c4b; --balao: #202c33; --chat: #0b141a; } }
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--fundo); color: var(--txt); font: 15px/1.35 -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  body { display: flex; flex-direction: column; height: 100dvh; }
+  header { background: var(--verde); color: #fff; padding: calc(env(safe-area-inset-top) + 10px) 14px 10px; display: flex; align-items: center; gap: 10px; min-height: 56px; flex: none; }
+  header h1 { font-size: 18px; margin: 0; font-weight: 600; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  header small { display: block; font-size: 12px; opacity: .85; font-weight: 400; }
+  header button { background: none; border: 0; color: #fff; font-size: 22px; padding: 4px 6px; cursor: pointer; }
+  main { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; }
+  nav.baixo { flex: none; display: flex; background: var(--card); border-top: 1px solid var(--linha); padding-bottom: env(safe-area-inset-bottom); }
+  nav.baixo button { flex: 1; border: 0; background: none; color: var(--suave); padding: 8px 0 6px; font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; }
+  nav.baixo button span { font-size: 21px; line-height: 1; }
+  nav.baixo button.on { color: var(--verde2); font-weight: 600; }
+  .busca { margin: 8px 10px; }
+  input, textarea, select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--linha); background: var(--card); color: var(--txt); font: inherit; }
+  .lista .linha { display: flex; gap: 12px; padding: 10px 14px; align-items: center; border-bottom: 1px solid var(--linha); background: var(--card); cursor: pointer; }
+  .av { width: 46px; height: 46px; border-radius: 50%; background: #6b7c85; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 600; flex: none; font-size: 17px; }
+  .meio { flex: 1; min-width: 0; }
+  .l1, .l2 { display: flex; gap: 8px; align-items: center; }
+  .l1 b { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+  .l1 small { color: var(--suave); font-size: 12px; flex: none; }
+  .l2 .prev { flex: 1; color: var(--suave); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .badge { background: var(--verde2); color: #fff; border-radius: 10px; font-size: 12px; padding: 1px 7px; font-weight: 600; }
+  .etq { font-size: 10.5px; color: #fff; border-radius: 8px; padding: 0 6px; font-weight: 600; white-space: nowrap; }
+  .deve { font-size: 11px; color: var(--lar); border: 1px solid var(--lar); border-radius: 8px; padding: 0 5px; white-space: nowrap; }
+  .chat { background: var(--chat); min-height: 100%; padding: 10px 10px 14px; display: flex; flex-direction: column; gap: 4px; }
+  .b { max-width: 82%; padding: 6px 9px 4px; border-radius: 8px; background: var(--balao); align-self: flex-start; box-shadow: 0 1px .5px rgba(0,0,0,.13); white-space: pre-wrap; word-wrap: break-word; font-size: 14.5px; }
+  .b.eu { background: var(--balao-eu); align-self: flex-end; }
+  .b small { display: block; text-align: right; color: var(--suave); font-size: 11px; margin-top: 1px; }
+  .b i { color: var(--suave); }
+  .dia { align-self: center; background: var(--card); color: var(--suave); font-size: 12px; border-radius: 8px; padding: 3px 10px; margin: 8px 0 4px; box-shadow: 0 1px .5px rgba(0,0,0,.1); }
+  .rodape-chat { flex: none; display: flex; gap: 8px; padding: 8px 8px calc(env(safe-area-inset-bottom) + 8px); background: var(--fundo); align-items: flex-end; }
+  .rodape-chat textarea { border-radius: 22px; resize: none; max-height: 120px; padding: 10px 14px; }
+  .enviar { width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--verde2); color: #fff; font-size: 20px; flex: none; cursor: pointer; }
+  .aviso-pc { font-size: 12px; color: var(--suave); text-align: center; padding: 4px 10px 0; background: var(--fundo); flex: none; }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px; }
+  .card { background: var(--card); border-radius: 14px; padding: 14px; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .card b { font-size: 21px; display: block; }
+  .card small { color: var(--suave); font-size: 12px; }
+  h3 { font-size: 12px; text-transform: uppercase; color: var(--suave); margin: 14px 14px 6px; letter-spacing: .4px; }
+  .item { background: var(--card); margin: 0 10px 8px; border-radius: 12px; padding: 10px 12px; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  .item .t { display: flex; justify-content: space-between; gap: 10px; }
+  .item small { color: var(--suave); }
+  .placa { font-family: ui-monospace, Menlo, monospace; font-weight: 700; letter-spacing: 1px; }
+  .chips { display: flex; gap: 6px; overflow: auto; padding: 0 10px 8px; }
+  .chip { border: 1px solid var(--linha); background: var(--card); color: var(--txt); border-radius: 16px; padding: 5px 12px; white-space: nowrap; font-size: 13px; cursor: pointer; }
+  .chip.on { background: var(--verde2); border-color: var(--verde2); color: #fff; }
+  .login { max-width: 380px; margin: 0 auto; padding: 28px 22px; }
+  .login img { width: 72px; height: 72px; border-radius: 18px; display: block; margin: 10px auto 12px; }
+  .login h2 { text-align: center; margin: 0 0 4px; }
+  .login p { text-align: center; color: var(--suave); margin: 0 0 18px; }
+  .login label { display: block; font-size: 13px; color: var(--suave); margin: 12px 0 4px; }
+  .btn { width: 100%; padding: 12px; border: 0; border-radius: 24px; background: var(--verde2); color: #fff; font: inherit; font-weight: 600; margin-top: 16px; cursor: pointer; }
+  .btn.sec { background: var(--card); color: var(--txt); border: 1px solid var(--linha); }
+  .erro { color: var(--verm); text-align: center; margin-top: 12px; min-height: 20px; }
+  .vazio { color: var(--suave); text-align: center; padding: 30px 20px; }
+  .rank { display: flex; gap: 10px; align-items: center; }
+  .rank small { flex: none; white-space: nowrap; }
+  .rank .bar { height: 8px; background: var(--verde2); border-radius: 4px; }
+  .estado { font-size: 11px; }
+  .ficha { position: sticky; top: 0; z-index: 2; background: var(--card); padding: 8px 14px; border-bottom: 1px solid var(--linha); font-size: 13px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; flex: none; }
+</style>
+</head>
+<body>
+  <header><button id="voltar" hidden aria-label="Voltar">‹</button><h1 id="titulo">Painel<small id="sub"></small></h1><button id="atualizar" aria-label="Atualizar" hidden>↻</button><button id="sair" aria-label="Sair" hidden title="Sair" style="font-size:14px">Sair</button></header>
+  <main id="tela"></main>
+  <div id="rodape"></div>
+  <nav class="baixo" id="nav" hidden>
+    <button data-aba="conversas" class="on"><span>💬</span>Conversas</button>
+    <button data-aba="numeros"><span>📊</span>Números</button>
+    <button data-aba="pedidos"><span>📦</span>Pedidos</button>
+    <button data-aba="agenda"><span>🗓</span>Agenda</button>
+  </nav>
+  <script src="lib.js"></script>
+  <script src="extras.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

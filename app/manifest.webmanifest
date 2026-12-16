@@ -1,0 +1,13 @@
+{
+  "name": "Painel WhatsApp no celular",
+  "short_name": "Painel",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#111b21",
+  "theme_color": "#008069",
+  "icons": [
+    { "src": "../img/logo-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "../img/logo.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
