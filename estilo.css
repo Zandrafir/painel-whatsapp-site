@@ -1,7 +1,10 @@
+@font-face { font-family: Bricolage; src: url(fontes/bricolage.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: Figtree; src: url(fontes/figtree.woff2) format("woff2"); font-weight: 300 900; font-display: swap; }
+h1, h2 { font-family: Bricolage, sans-serif; letter-spacing: -.02em; line-height: 1.15; }
 :root { --verde: #00a884; --escuro: #0b3d33; --txt: #1f2a2e; --suave: #5d6b70; }
 * { box-sizing: border-box; }
-body { margin: 0; font-family: "Segoe UI", system-ui, Arial, sans-serif; color: var(--txt); line-height: 1.6; background: #f6f8f7; }
-header { background: linear-gradient(135deg, #008069, #00a884); color: #fff; padding: 48px 24px 56px; }
+body { margin: 0; font-family: Figtree, system-ui, sans-serif; font-size: 17px; color: var(--txt); line-height: 1.6; background: #f6f8f7; }
+header { background: #06342b; color: #fff; padding: 48px 24px 56px; }
 header .box, main, footer .box { max-width: 860px; margin: 0 auto; }
 header h1 { margin: 0 0 8px; font-size: 34px; }
 header p { margin: 0; font-size: 18px; opacity: .95; }

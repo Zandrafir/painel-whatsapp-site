@@ -1,38 +1,164 @@
 <!doctype html>
 <html lang="pt-BR">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PlacarCRM · CRM para vendedores no WhatsApp Web</title>
-<meta name="description" content="Extensão do Chrome que transforma o WhatsApp Web num CRM para vendedores: etiquetas, respostas rápidas, auto-resposta, lembretes, relatórios e trabalho em equipe.">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PlacarCRM · O placar do seu WhatsApp</title>
+<meta name="description" content="Veja quem espera resposta, quem ainda não pagou e quanto você vendeu, dentro do WhatsApp Web. 30 dias grátis, sem cartão.">
+<meta property="og:type" content="website"><meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="PlacarCRM: o placar do seu WhatsApp">
+<meta property="og:description" content="Quem espera resposta, quem não pagou e quanto você vendeu, dentro do WhatsApp Web. 30 dias grátis.">
+<meta property="og:url" content="https://zandrafir.github.io/painel-whatsapp-site/">
+<meta property="og:image" content="https://zandrafir.github.io/painel-whatsapp-site/img/compartilhar.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#06342b">
 <link rel="icon" type="image/png" href="img/favicon.png">
-<link rel="apple-touch-icon" href="img/logo-192.png">
-<meta property="og:image" content="https://zandrafir.github.io/painel-whatsapp-site/img/capa-video.jpg">
-<link rel="stylesheet" href="estilo.css"></head>
+<link rel="preload" href="fontes/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="inicio.css">
+</head>
 <body>
-<header><div class="box">
-  <h1><img src="img/logo.png" alt="" class="logo"> PlacarCRM</h1>
-  <p>Um CRM simples dentro do WhatsApp Web, feito para quem vende pelo WhatsApp.</p>
-  <nav><a href="index.html">Início</a><a href="app/">Painel no celular</a><a href="privacidade.html">Política de Privacidade</a><a href="termos.html">Termos de Uso</a></nav>
+<a class="pular" href="#conteudo">Ir para o conteúdo</a>
+<header class="topo"><div class="larg">
+  <a class="marca" href="./"><img src="img/logo.png" alt="" width="34" height="34">PlacarCRM</a>
+  <nav aria-label="Principal"><a href="#funcoes">O que faz</a><a href="#ramos">Seu ramo</a><a href="#preco">Preço</a><a href="#duvidas">Dúvidas</a></nav>
+  <a class="bt bt-p instalar" href="https://chromewebstore.google.com/detail/fibhjfocdaeaekjleipjmkfbjipjfjdj">Testar grátis</a>
 </div></header>
-<main>
-  <p>O PlacarCRM é uma extensão do Google Chrome que funciona por cima do WhatsApp Web. Ela organiza os atendimentos, ajuda a não esquecer nenhum cliente e mostra os números da loja, sem trocar de programa.</p>
-  <h2>Veja funcionando</h2>
-  <video class="demo" controls preload="metadata" playsinline poster="img/capa-video.jpg">
-    <source src="video/painel-whatsapp-demo.mp4" type="video/mp4">
-    Seu navegador não toca vídeo. <a href="video/painel-whatsapp-demo.mp4">Baixe o vídeo aqui</a>.
-  </video>
-  <p class="nota">Demonstração com clientes e números fictícios.</p>
-  <div class="cards">
-    <div class="card"><b>🏷 Etiquetas e filtros</b>Veja quem está aguardando resposta, quem deve e quem já pagou.</div>
-    <div class="card"><b>📅 Agenda e Pix</b>Compromissos da loja num só lugar e cobrança por Pix pronta para enviar.</div>
-    <div class="card"><b>🤖 Auto-resposta</b>Menu de boas-vindas para cliente novo (ou que volta depois de 3 meses), respeitando o horário de atendimento.</div>
-    <div class="card"><b>⏰ Lembretes e acompanhamento</b>Lembretes, mensagens agendadas e sequências de acompanhamento individuais.</div>
-    <div class="card"><b>📊 Relatórios</b>Vendas, funil, BI e ranking de vendedores.</div>
-    <div class="card"><b>👥 Equipe</b>Cada vendedor entra com a própria conta e todos os computadores da loja ficam sincronizados.</div>
+
+<main id="conteudo">
+<section class="hero"><div class="larg">
+  <div class="hero-txt">
+    <h1>O placar do seu WhatsApp, sempre à vista.</h1>
+    <p class="sub">Quem espera resposta, quem ainda não pagou e quanto você vendeu hoje. Tudo dentro do WhatsApp Web que você já usa.</p>
+    <div class="acoes"><a class="bt bt-g instalar" href="https://chromewebstore.google.com/detail/fibhjfocdaeaekjleipjmkfbjipjfjdj">Instalar grátis no Chrome</a><a class="bt bt-c zap" hidden>Falar no WhatsApp</a></div>
+    <p class="nota so-pc">30 dias grátis, sem cartão. Funciona no computador, com o Google Chrome.</p>
+    <p class="nota so-cel">30 dias grátis, sem cartão. O PlacarCRM é instalado no computador: mande o link para você mesmo e abra por lá.</p>
   </div>
-  <h2>O que a extensão não faz</h2>
-  <p>Não envia mensagens em massa, não usa robôs de inteligência artificial para conversar com clientes e não guarda o texto das conversas na nuvem, a menos que a loja ligue a função de acompanhar pelo celular.</p>
-  <h2>Contato</h2>
-  <p>Dúvidas, sugestões ou pedidos sobre seus dados: <a href="https://github.com/Zandrafir/painel-whatsapp-site/issues">abra um chamado aqui</a>.</p>
+  <dl class="placar" aria-label="Exemplo de placar do dia">
+    <div><dt>esperando resposta</dt><dd>4</dd></div>
+    <div><dt>encomendas hoje</dt><dd>5</dd></div>
+    <div><dt>vendido hoje</dt><dd><small>R$</small>723</dd></div>
+    <div><dt>falta receber</dt><dd><small>R$</small>255</dd></div>
+  </dl>
+  <figure class="tela"><picture><source media="(max-width: 700px)" srcset="img/tela-lista.webp" width="920" height="1400"><img src="img/tela-conversa.webp" width="2200" height="1238" alt="WhatsApp Web com a barra do PlacarCRM no topo, etiquetas coloridas na lista de conversas e o valor que cada cliente deve"></picture>
+  <figcaption>Loja, clientes e valores dos exemplos são fictícios.</figcaption></figure>
+</div></section>
+
+<section class="dores"><div class="larg">
+  <h2>Vender pelo WhatsApp é fácil. Difícil é não se perder.</h2>
+  <ul>
+    <li><b>“Vou ver e te aviso.”</b> A conversa desceu, você esqueceu de retornar e a venda foi embora.</li>
+    <li><b>“Já te mando o Pix.”</b> Foram três clientes hoje. Quais deles pagaram mesmo?</li>
+    <li><b>“Oi, quanto custa?”</b> A mesma pergunta, dez vezes por dia, digitada do zero.</li>
+  </ul>
+</div></section>
+
+<section id="funcoes" class="funcoes"><div class="larg">
+  <article class="f lado"><div><h2>Ninguém fica sem resposta</h2>
+    <p>O PlacarCRM separa quem está esperando, quem é novo e quem deve. Cada conversa ganha a sua etiqueta, e um clique mostra só as que precisam de você agora.</p></div>
+    <img loading="lazy" class="alta" src="img/tela-lista.webp" width="920" height="1400" alt="Lista de conversas com etiquetas de Encomenda nova, Entrega e A pagar, e o filtro Aguardando com 4 clientes"></article>
+
+  <article class="f"><div><h2>O cliente novo é atendido na hora</h2>
+    <p>Quem escreve pela primeira vez recebe o seu menu e escolhe pelo número. Você escreve os textos, define o horário e desliga quando quiser. Quem já é cliente não recebe menu à toa.</p></div>
+    <img loading="lazy" src="img/tela-auto.webp" width="1306" height="850" alt="Cliente novo recebe o menu com quatro opções, responde 2 e recebe a resposta automática sobre o cardápio"></article>
+
+  <article class="f"><div><h2>Cobrar deixa de ser constrangedor</h2>
+    <p>Anote o pedido na própria conversa e o valor fica marcado até ser pago. O Pix copia e cola, ou o QR Code, sai pronto com o valor certo: é só conferir e enviar.</p></div>
+    <img loading="lazy" src="img/tela-pix.webp" width="1306" height="850" alt="Formulário de Pix aberto sobre a conversa, com R$ 160 e a descrição Bolo de chocolate 2 kg"></article>
+
+  <article class="f lado inv"><div><h2>Ele lembra, você fala</h2>
+    <p>Lembretes com aviso na hora certa e mensagens agendadas para clientes específicos. Quando um pedido fica pronto, a mensagem já vem escrita, esperando só o seu ok.</p></div>
+    <img loading="lazy" class="alta" src="img/tela-lembretes.webp" width="668" height="1398" alt="Janela com mensagens prontas para enviar, lembretes do dia e mensagens agendadas"></article>
+
+  <article class="f"><div><h2>Cada pedido no seu lugar</h2>
+    <p>Arraste do preparo até a entrega e veja quanto dinheiro está em cada etapa.</p></div>
+    <img loading="lazy" src="img/tela-funil.webp" width="1700" height="1100" alt="Funil com as colunas Em preparo, Pronta para retirar e Entregue"></article>
+
+  <article class="f"><div><h2>O mês em uma tela</h2>
+    <p>Faturamento, a receber, quem mais compra e quanto cada vendedor vendeu. Sem planilha e sem fechar a conta na calculadora.</p></div>
+    <img loading="lazy" src="img/tela-bi.webp" width="1700" height="980" alt="Relatório dos últimos 30 dias com faturamento, recebido, a receber e gráfico de vendas por dia"></article>
+</div></section>
+
+<section id="ramos" class="ramos"><div class="larg">
+  <h2>Ele fala a língua do seu negócio</h2>
+  <p class="sub">Escolha o ramo e veja o que já vem pronto. Tudo pode ser trocado depois.</p>
+  <div class="chips" role="group" aria-label="Ramos"></div>
+  <div class="ramo" aria-live="polite">
+    <div class="conversa"><p class="bolha eu">Oi!</p><p class="bolha loja" id="rMenu"></p></div>
+    <div class="ramo-info"><h3>Etapas do pedido</h3><ol id="rEtapas"></ol><h3>Etiquetas</h3><p id="rEtq"></p></div>
+  </div>
+</div></section>
+
+<section class="comeca"><div class="larg">
+  <h2>Do zero ao primeiro pedido em poucos minutos</h2>
+  <ol class="passos">
+    <li><b>Instale</b>Abra este site no computador e clique em “Instalar grátis no Chrome”.</li>
+    <li><b>Crie a sua loja</b>Entre com o Google ou e-mail, dê um nome à loja, escolha o ramo e o que você quer usar.</li>
+    <li><b>Abra o WhatsApp Web</b>A barra aparece no topo. Seu número e suas conversas continuam os mesmos.</li>
+  </ol>
+</div></section>
+
+<section id="preco" class="preco"><div class="larg">
+  <div><h2>Teste 30 dias. Só continue se ajudar.</h2>
+    <p>Durante o teste, você usa todas as funções da loja. Não pedimos cartão, então nada é cobrado sozinho. No fim, você decide.</p></div>
+  <div class="cartao"><p class="valor"><small>R$</small>29,90<span>por mês, por loja</span></p>
+    <ul><li>30 dias grátis para começar</li><li>Sua equipe na mesma loja, cada um com o seu login</li><li>Vários computadores sincronizados</li><li>Backup em arquivo quando quiser</li><li>Sem fidelidade</li></ul>
+    <a class="bt bt-g instalar" href="https://chromewebstore.google.com/detail/fibhjfocdaeaekjleipjmkfbjipjfjdj">Instalar grátis no Chrome</a></div>
+</div></section>
+
+<section class="limites"><div class="larg">
+  <h2>O que ele não faz, de propósito</h2>
+  <ul>
+    <li><b>Não dispara em massa.</b> Foi feito para atender cliente por cliente, não para spam.</li>
+    <li><b>Não põe robô de IA para conversar.</b> As respostas automáticas são só os textos que você escreveu.</li>
+    <li><b>Não copia suas conversas para a nuvem.</b> Só se você ligar a opção de acompanhar pelo celular.</li>
+  </ul>
+</div></section>
+
+<section id="duvidas" class="duvidas"><div class="larg">
+  <h2>Dúvidas comuns</h2>
+  <details><summary>Funciona no celular?</summary><p>O PlacarCRM é instalado no Google Chrome do computador e trabalha com o WhatsApp Web. Você continua usando o WhatsApp no celular normalmente. Existe uma página opcional para acompanhar a loja pelo celular, que vem desligada.</p></details>
+  <details><summary>Preciso deixar o computador ligado?</summary><p>Para a auto-resposta e as mensagens agendadas, sim: o computador precisa estar ligado, com o WhatsApp Web aberto no Chrome.</p></details>
+  <details><summary>Preciso trocar de número ou de WhatsApp?</summary><p>Não. Funciona com o seu número atual, no WhatsApp comum ou no Business.</p></details>
+  <details><summary>É do WhatsApp?</summary><p>Não. O PlacarCRM é um produto independente, sem vínculo com o WhatsApp ou a Meta. Use sempre dentro das regras do WhatsApp, sem enviar mensagens que o cliente não pediu.</p></details>
+  <details><summary>Quem vê os dados dos meus clientes?</summary><p>Só as pessoas da sua loja. Uma loja nunca vê os dados de outra. Os detalhes estão na <a href="privacidade.html">Política de Privacidade</a>.</p></details>
+  <details><summary>Apareceu um aviso de “extensão não confiável”. É vírus?</summary><p>Não. O Chrome mostra esse aviso para quem usa a proteção reforçada quando o desenvolvedor é novo na loja. A extensão passou pela revisão da Chrome Web Store.</p></details>
+  <details><summary>E quando os 30 dias acabarem?</summary><p>O uso fica pausado e os seus dados continuam guardados. Se quiser continuar, é só combinar a mensalidade. Se não quiser, pode pedir para apagar tudo.</p></details>
+</div></section>
+
+<section class="fim"><div class="larg"><h2>Amanhã alguém vai te chamar no WhatsApp. Não deixe esfriar.</h2>
+  <div class="acoes"><a class="bt bt-g instalar" href="https://chromewebstore.google.com/detail/fibhjfocdaeaekjleipjmkfbjipjfjdj">Instalar grátis no Chrome</a><a class="bt bt-c zap" hidden>Falar no WhatsApp</a></div></div></section>
 </main>
-<footer><div class="box">© 2026 PlacarCRM · <a href="privacidade.html">Privacidade</a> · <a href="termos.html">Termos</a><br>Produto independente, sem vínculo com o WhatsApp ou a Meta.</div></footer>
+<footer><div class="larg"><p>© 2026 PlacarCRM. Produto independente, sem vínculo com o WhatsApp ou a Meta.</p>
+  <p><a href="privacidade.html">Privacidade</a><a href="termos.html">Termos</a><a href="app/">Acompanhar no celular</a><a href="https://github.com/Zandrafir/painel-whatsapp-site/issues">Suporte</a></p></div></footer>
+<div class="aviso" role="status" hidden></div>
+<script>
+const WHATSAPP = ''; // número de contato com 55 + DDD. Vazio = o botão "Falar no WhatsApp" não aparece
+const RAMOS = [{"n":"Doceria e confeitaria","i":"🧁","item":"encomenda","st":["Em preparo","Pronta para retirar","Entregue"],"et":[["Encomenda nova","#e8912d"],["Cliente fiel","#00a884"],["Festa","#8b5cf6"],["A pagar","#d64545"],["Entrega","#1d8cd6"]],"m":"Olá! 👋 Que bom ter você por aqui!\n\nDoces feitos *com carinho*, para o dia a dia e para a sua festa. 🧁🍫\n\nComo podemos te ajudar hoje? Responda com o *número* da opção:\n\n1️⃣ Fazer uma encomenda 📝\n2️⃣ Ver o cardápio e preços 💰\n3️⃣ Saber da minha encomenda 🎂\n4️⃣ Falar com a gente 🙋"},{"n":"Loja de roupas e calçados","i":"👗","item":"pedido","st":["Separando","Pronto","Entregue"],"et":[["Interessado","#e8912d"],["Comprou","#00a884"],["Troca","#1d8cd6"],["A pagar","#d64545"],["Não respondeu","#8696a0"]],"m":"Olá! 👋 Que bom ter você por aqui!\n\nAqui você encontra *novidades toda semana* com o melhor preço. 👗👟\n\nComo podemos te ajudar hoje? Responda com o *número* da opção:\n\n1️⃣ Ver novidades 🆕\n2️⃣ Consultar preço 💰\n3️⃣ Acompanhar meu pedido 📦\n4️⃣ Falar com uma atendente 🙋"},{"n":"Restaurante e delivery","i":"🍔","item":"pedido","st":["Preparando","Saiu para entrega","Entregue"],"et":[["Pedido novo","#e8912d"],["Cliente fiel","#00a884"],["Entrega","#1d8cd6"],["A pagar","#d64545"],["Reclamação","#8696a0"]],"m":"Olá! 👋 Que bom ter você por aqui!\n\nComida *quentinha e caprichada*, do nosso jeito. 🍔🍕\n\nComo podemos te ajudar hoje? Responda com o *número* da opção:\n\n1️⃣ Fazer um pedido 📝\n2️⃣ Ver o cardápio e preços 💰\n3️⃣ Onde está meu pedido? 🛵\n4️⃣ Falar com um atendente 🙋"},{"n":"Salão de beleza e barbearia","i":"💇","item":"atendimento","st":["Agendado","Confirmado","Atendido"],"et":[["Quer agendar","#e8912d"],["Cliente fiel","#00a884"],["Confirmado","#1d8cd6"],["A pagar","#d64545"],["Faltou","#8696a0"]],"m":"Olá! 👋 Que bom ter você por aqui!\n\nAqui você se cuida com *carinho e qualidade*. 💇✨\n\nComo podemos te ajudar hoje? Responda com o *número* da opção:\n\n1️⃣ Agendar um horário 📅\n2️⃣ Ver serviços e preços 💰\n3️⃣ Remarcar ou cancelar 🔁\n4️⃣ Falar com um atendente 🙋"},{"n":"Clínica e consultório","i":"🩺","item":"consulta","st":["Agendada","Confirmada","Realizada"],"et":[["Quer agendar","#e8912d"],["Paciente","#00a884"],["Retorno","#1d8cd6"],["A pagar","#d64545"],["Faltou","#8696a0"]],"m":"Olá! 👋 Que bom ter você por aqui!\n\nCuidamos de você com *atenção e respeito*. 🩺\n\nComo podemos te ajudar hoje? Responda com o *número* da opção:\n\n1️⃣ Agendar consulta 📅\n2️⃣ Valores e convênios 💰\n3️⃣ Remarcar ou cancelar 🔁\n4️⃣ Falar com a recepção 🙋"},{"n":"Oficina mecânica e autopeças","i":"🔧","item":"serviço","st":["Em serviço","Pronto","Entregue"],"et":[["Orçamento","#e8912d"],["Aprovado","#00a884"],["Carro pronto","#1d8cd6"],["A pagar","#d64545"],["Não respondeu","#8696a0"]],"m":"Olá! 👋 Que bom ter você por aqui!\n\nServiço *de confiança*, com orçamento sem compromisso. 🔧🚗\n\nComo podemos te ajudar hoje? Responda com o *número* da opção:\n\n1️⃣ Pedir um orçamento 📝\n2️⃣ Consultar peças e preços 💰\n3️⃣ Saber como está meu carro 🚗\n4️⃣ Falar com um atendente 🙋"},{"n":"Assistência técnica","i":"📱","item":"conserto","st":["Em conserto","Pronto","Entregue"],"et":[["Orçamento","#e8912d"],["Aprovado","#00a884"],["Pronto","#1d8cd6"],["A pagar","#d64545"],["Garantia","#8696a0"]],"m":"Olá! 👋 Que bom ter você por aqui!\n\nConsertamos o seu aparelho com *rapidez e garantia*. 📱💻\n\nComo podemos te ajudar hoje? Responda com o *número* da opção:\n\n1️⃣ Pedir um orçamento 📝\n2️⃣ Consultar preços 💰\n3️⃣ Saber como está meu aparelho 🔎\n4️⃣ Falar com um técnico 🙋"},{"n":"Imobiliária e corretor","i":"🏠","item":"imóvel","st":["Em negociação","Proposta aceita","Contrato assinado"],"et":[["Quer visitar","#e8912d"],["Proposta","#00a884"],["Aluguel","#1d8cd6"],["Venda","#d64545"],["Não respondeu","#8696a0"]],"m":"Olá! 👋 Que bom ter você por aqui!\n\nVamos encontrar o *imóvel ideal* para você. 🏠🔑\n\nComo podemos te ajudar hoje? Responda com o *número* da opção:\n\n1️⃣ Quero comprar 🏡\n2️⃣ Quero alugar 🔑\n3️⃣ Agendar uma visita 📅\n4️⃣ Falar com um corretor 🙋"},{"n":"Pet shop e veterinária","i":"🐶","item":"atendimento","st":["Agendado","Pronto para buscar","Entregue"],"et":[["Quer agendar","#e8912d"],["Cliente fiel","#00a884"],["Pet pronto","#1d8cd6"],["A pagar","#d64545"],["Vacina","#8696a0"]],"m":"Olá! 👋 Que bom ter você por aqui!\n\nAqui o seu pet é tratado *como da família*. 🐶🐱\n\nComo podemos te ajudar hoje? Responda com o *número* da opção:\n\n1️⃣ Agendar banho e tosa 🛁\n2️⃣ Produtos e preços 💰\n3️⃣ Consulta veterinária 🩺\n4️⃣ Falar com um atendente 🙋"},{"n":"Serviços e autônomos","i":"🛠️","item":"serviço","st":["Agendado","Concluído","Finalizado"],"et":[["Orçamento","#e8912d"],["Fechou","#00a884"],["Agendado","#1d8cd6"],["A pagar","#d64545"],["Não respondeu","#8696a0"]],"m":"Olá! 👋 Que bom ter você por aqui!\n\nServiço *bem feito*, com pontualidade e garantia. 🛠️\n\nComo podemos te ajudar hoje? Responda com o *número* da opção:\n\n1️⃣ Pedir um orçamento 📝\n2️⃣ Consultar preços 💰\n3️⃣ Agendar um serviço 📅\n4️⃣ Falar comigo 🙋"},{"n":"Loja e comércio em geral","i":"🛍️","item":"pedido","st":["Separando","Pronto","Entregue"],"et":[["Orçamento","#e8912d"],["Comprou","#00a884"],["Pedido pronto","#1d8cd6"],["A pagar","#d64545"],["Não respondeu","#8696a0"]],"m":"Olá! 👋 Que bom ter você por aqui!\n\nAqui você encontra *o que precisa*, com o melhor preço. 🛍️\n\nComo podemos te ajudar hoje? Responda com o *número* da opção:\n\n1️⃣ Fazer um pedido 📝\n2️⃣ Consultar preços 💰\n3️⃣ Acompanhar meu pedido 📦\n4️⃣ Falar com um atendente 🙋"}];
+const $ = (s) => document.querySelector(s), cada = (s, f) => document.querySelectorAll(s).forEach(f);
+if (WHATSAPP) cada('.zap', (a) => { a.hidden = false; a.href = 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent('Oi! Vi o site do PlacarCRM e quero saber mais.'); });
+// no celular não dá para instalar extensão: o botão manda o link para a própria pessoa abrir no computador
+if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) {
+  document.documentElement.classList.add('cel');
+  const url = location.href.split('#')[0];
+  cada('.instalar', (a) => {
+    a.textContent = a.classList.contains('bt-p') ? 'Enviar link' : 'Enviar para o meu computador'; a.href = '#';
+    a.addEventListener('click', async (e) => {
+      e.preventDefault();
+      try {
+        if (navigator.share) return await navigator.share({ title: 'PlacarCRM', text: 'Abrir no computador:', url });
+        await navigator.clipboard.writeText(url); avisar('Link copiado. Cole onde você consiga abrir no computador.');
+      } catch (x) { if (x.name !== 'AbortError') avisar('Abra no computador: ' + url); }
+    });
+  });
+}
+function avisar(t) { const a = $('.aviso'); a.textContent = t; a.hidden = false; clearTimeout(avisar.t); avisar.t = setTimeout(() => { a.hidden = true; }, 6000); }
+function mostrar(i) {
+  const r = RAMOS[i];
+  cada('.chips button', (b, k) => b.setAttribute('aria-pressed', k === i));
+  $('#rMenu').replaceChildren(...r.m.split('*').map((t, k) => (k % 2 ? Object.assign(document.createElement('b'), { textContent: t }) : t)));
+  $('#rEtapas').replaceChildren(...r.st.map((t) => Object.assign(document.createElement('li'), { textContent: t })));
+  $('#rEtq').replaceChildren(...r.et.map(([t, c]) => { const s = Object.assign(document.createElement('span'), { textContent: t }); s.style.setProperty('--c', c); return s; }));
+}
+RAMOS.forEach((r, i) => { const b = Object.assign(document.createElement('button'), { type: 'button', textContent: r.i + ' ' + r.n }); b.onclick = () => mostrar(i); $('.chips').append(b); });
+mostrar(0);
+</script>
 </body></html>
