@@ -75,3 +75,5 @@ footer { background: var(--noite); color: #a9cdc0; font-size: 16px; padding: 30p
 }
 @media (max-width: 520px) { body { font-size: 17px; } .acoes .bt { width: 100%; } .placar div { min-height: 118px; padding: 16px 14px; } .conversa { padding: 20px 16px; } .ramo-info { padding: 26px 22px; } .cartao { padding: 28px 24px; } .valor { font-size: 62px; } .chips { flex-wrap: nowrap; overflow-x: auto; margin-inline: -20px; padding: 4px 20px 10px; } .chips button { white-space: nowrap; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .bt { transition: none; } }
+.f.lado > img[src$="lembretes.webp"] { height: auto; margin-block: 48px; border-radius: 14px; }
+@media (max-width: 900px) { .f.lado > img[src$="lembretes.webp"] { height: auto; margin-block: 0 30px; } }
