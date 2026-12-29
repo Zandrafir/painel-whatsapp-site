@@ -1,11 +1,11 @@
 {
-  "name": "Painel WhatsApp no celular",
-  "short_name": "Painel",
+  "name": "PlacarCRM no celular",
+  "short_name": "PlacarCRM",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#111b21",
-  "theme_color": "#008069",
+  "background_color": "#0b1216",
+  "theme_color": "#0c5f49",
   "icons": [
     { "src": "../img/logo-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "../img/logo.png", "sizes": "512x512", "type": "image/png" }

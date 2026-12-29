@@ -1,4 +1,4 @@
-// Painel no celular: lê a nuvem da loja (Supabase) com o login de cada vendedor.
+// PlacarCRM no celular: lê a nuvem da loja (Supabase) com o login de cada vendedor.
 // Conversas são o espelho (só texto) que o PC com o WhatsApp Web envia; o que for escrito aqui
 // entra numa fila e sai pelo PC da loja. Sem PC ligado, a mensagem espera (até 1 hora).
 (function () {
@@ -7,13 +7,9 @@
   const X = globalThis.PainelExtras;
   const SUPA = { url: 'https://bwxjvnuedrtrhpululnj.supabase.co', chave: 'sb_publishable_MTccfcQ8jwhThMPYCzgiLw_SKQYdpL7' };
   const API = localStorage.getItem('painelApiTeste') || SUPA.url; // só para testes automáticos
+  const U = globalThis.PainelUI, el = U.h;
   const $ = (id) => document.getElementById(id);
-  const el = (tag, at, ...filhos) => {
-    const e = document.createElement(tag);
-    for (const [k, v] of Object.entries(at || {})) { if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (v != null && v !== false) e.setAttribute(k, v === true ? '' : v); }
-    filhos.flat(Infinity).forEach((f) => f != null && f !== '' && f !== false && e.append(f));
-    return e;
-  };
+  const mod = (id) => L.temModulo(id);
 
   // ---------- sessão ----------
   let sessao = JSON.parse(localStorage.getItem('painelSessao') || 'null');
@@ -26,8 +22,8 @@
     const r = await fetch(API + caminho, { method: metodo, headers: h, body: corpo === undefined ? undefined : JSON.stringify(corpo) });
     const txt = await r.text();
     let j = null; try { j = txt ? JSON.parse(txt) : null; } catch (e) { /* texto */ }
-    if (r.status === 401 && !semToken) { guardar(null); telaLogin('Sua sessão expirou. Entre de novo.'); throw new Error('sessão expirada'); }
-    if (!r.ok) throw new Error(traduzir(String((j && (j.msg || j.message || j.error_description || j.error)) || 'HTTP ' + r.status)));
+    if (r.status === 401 && !semToken) { acabou(); throw new Error('sessão expirada'); }
+    if (!r.ok) throw Object.assign(new Error(traduzir(String((j && (j.msg || j.message || j.error_description || j.error)) || (j && j.erro) || 'HTTP ' + r.status))), { status: r.status });
     return j;
   }
   function traduzir(m) {
@@ -37,32 +33,46 @@
     if (/provider is not enabled/i.test(m)) return 'O login com Google ainda não foi ativado. Use e-mail e senha.';
     return m;
   }
+  // o acesso terminou (removido ou vencido): limpa tudo e volta para a tela de entrar, nunca deixa a tela parada
+  function acabou() { guardar(null); loja = null; conversaAberta = null; for (const k of Object.keys(regs)) delete regs[k]; cursor = 0; conversas = []; telaLogin('Seu acesso terminou. Entre de novo.'); }
+  let renovando = null;
   async function token() {
     if (!sessao) return null;
-    if (Date.now() > sessao.expira - 60000) {
-      const s = await pedir('/auth/v1/token?grant_type=refresh_token', { metodo: 'POST', corpo: { refresh_token: sessao.refresh }, semToken: true });
-      guardar(Object.assign(comSessao(s), { user: sessao.user }));
-    }
-    return sessao.access;
+    if (Date.now() <= sessao.expira - 60000) return sessao.access;
+    if (!renovando) renovando = (async () => {
+      const antes = sessao;
+      try {
+        const s = await pedir('/auth/v1/token?grant_type=refresh_token', { metodo: 'POST', corpo: { refresh_token: antes.refresh }, semToken: true });
+        if (sessao === antes) guardar(Object.assign(comSessao(s), { user: antes.user }));
+        return s.access_token;
+      } catch (e) {
+        // outra aba do navegador já renovou? usa a dela
+        const g = JSON.parse(localStorage.getItem('painelSessao') || 'null');
+        if (g && g.refresh !== antes.refresh) { sessao = g; return g.access; }
+        if ([400, 401, 403, 404].includes(e.status)) acabou();
+        throw e;
+      }
+    })().finally(() => { renovando = null; });
+    return renovando;
   }
 
   // ---------- dados da loja ----------
   let loja = null, membros = [], cursor = 0;
   const regs = {}; // tipo:id -> dados
   let prefs = {};
-  let aba = 'conversas', conversaAberta = null, filtroPed = 'aPagar', buscaConv = '', buscaPed = '';
+  let aba = 'conversas', conversaAberta = null, buscaConv = '', buscaPed = '', filtroPl = '', fichaAberta = false;
   let conversas = [];
   const timers = [];
 
   async function carregarConta() {
     const c = await pedir('/rest/v1/rpc/minha_conta', { metodo: 'POST', corpo: {} });
-    loja = c && c.loja && c.loja.ativa !== false ? c.loja : null;
+    loja = c && c.loja && c.loja.ativa !== false ? c.loja : null; L.usarLoja(loja);
     return c;
   }
   async function puxarRegistros() {
     for (let pag = 0; pag < 30; pag++) {
       const r = await pedir('/rest/v1/registros?select=tipo,id,dados,excluido,servidor_em&loja_id=eq.' + loja.id + '&servidor_em=gt.' + cursor + '&order=servidor_em.asc&limit=1000');
-      for (const x of r) { const k = x.tipo + ':' + x.id; if (x.excluido) delete regs[k]; else regs[k] = x.dados; }
+      for (const x of r) { const k = x.tipo + ':' + x.id; if (x.excluido) delete regs[k]; else regs[k] = x.tipo === 'contato' ? Object.assign({ chave: x.id }, x.dados) : x.dados; }
       if (r.length) cursor = r[r.length - 1].servidor_em;
       if (r.length < 1000) break;
     }
@@ -75,51 +85,59 @@
   async function puxarMembros() { membros = await pedir('/rest/v1/membros?select=user_id,nome,papel,email&loja_id=eq.' + loja.id); }
 
   // ---------- telas ----------
-  function cabecalho(titulo, sub, voltar) {
-    $('titulo').firstChild.textContent = titulo;
-    $('sub').textContent = sub || '';
-    $('voltar').hidden = !voltar;
-    $('voltar').onclick = voltar || null;
-    $('sair').hidden = !sessao || !!voltar; $('atualizar').hidden = !sessao || !!voltar;
+  const ABAS = () => [['conversas', 'Conversas', 'chat'], ['placas', L.maiuscula(L.seg().itens), 'placa'], mod('relatorios') && ['numeros', 'Números', 'grafico'], mod('agenda') && ['agenda', 'Agenda', 'agenda']].filter(Boolean);
+  function cabecalho(titulo, voltar) {
+    $('topo').hidden = false;
+    $('topo').replaceChildren(...[voltar && el('button', { class: 'ico', id: 'voltar', 'aria-label': 'Voltar', onclick: voltar }, U.icone('volta', 22)), el('h1', { class: voltar ? 'menor' : '' }, titulo),
+      !voltar && el('button', { class: 'ico', id: 'conta', 'aria-label': 'Conta', onclick: telaConta }, U.icone('pessoa', 22))].filter(Boolean));
   }
-  function telaLogin(msg) {
-    limparTimers();
-    $('nav').hidden = true; $('rodape').replaceChildren();
-    cabecalho('Painel no celular');
-    const email = el('input', { type: 'email', id: 'email', autocomplete: 'username', inputmode: 'email' });
-    const senha = el('input', { type: 'password', id: 'senha', autocomplete: 'current-password' });
-    const erro = el('div', { class: 'erro', id: 'erroLogin' }, msg || '');
-    const entrar = async () => {
-      erro.textContent = 'Entrando…';
-      try {
-        const s = await pedir('/auth/v1/token?grant_type=password', { metodo: 'POST', corpo: { email: email.value.trim(), password: senha.value }, semToken: true });
-        guardar(comSessao(s)); erro.textContent = ''; await iniciar();
-      } catch (e) { erro.textContent = e.message; }
-    };
-    senha.addEventListener('keydown', (e) => { if (e.key === 'Enter') entrar(); });
-    $('tela').replaceChildren(el('div', { class: 'login' },
-      el('img', { src: '../img/logo-192.png', alt: '' }), el('h2', null, 'Painel no celular'), el('p', null, 'Entre com a mesma conta da extensão.'),
-      el('label', { for: 'email' }, 'E-mail'), email, el('label', { for: 'senha' }, 'Senha'), senha,
-      el('button', { class: 'btn', id: 'entrar', onclick: entrar }, 'Entrar'),
-      el('button', { class: 'btn sec', onclick: () => { location.href = API + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(location.origin + location.pathname); } }, 'Entrar com Google'),
-      erro));
+  function menuBaixo(mostra) {
+    $('nav').hidden = !mostra;
+    if (mostra) $('nav').replaceChildren(...ABAS().map(([k, t, i]) => el('button', { 'data-aba': k, class: aba === k ? 'on' : '', 'aria-current': aba === k ? 'page' : null, onclick: () => { aba = k; conversaAberta = null; render(); $('tela').scrollTop = 0; } }, U.icone(i, 22), t)));
+  }
+  function telaConta() {
+    limparTimers(); cabecalho('Conta', () => render()); menuBaixo(false);
+    const eu = membros.find((m) => m.user_id === sessao.user.id) || {};
+    $('tela').replaceChildren(el('div', { class: 'pagina' }, el('div', null, el('b', { class: 'grande' }, eu.nome || 'Você'), el('p', { class: 'cinza' }, loja ? 'Loja ' + loja.nome : '')),
+      el('button', { class: 'b2 largo', id: 'atualizar', onclick: async (e) => { const b = e.currentTarget; b.textContent = 'Atualizando…'; try { await Promise.all([puxarRegistros(), puxarConversas()]); render(); } catch (x) { b.textContent = 'Sem internet. Tentar de novo'; } } }, 'Atualizar agora'),
+      el('button', { class: 'b2 largo', id: 'sair', onclick: sair }, 'Sair deste celular')));
+  }
+  async function sair() {
+    try { await pedir('/auth/v1/logout?scope=local', { metodo: 'POST' }); } catch (e) { /* já saiu */ }
+    guardar(null); loja = null; conversaAberta = null; conversas = []; cursor = 0; for (const k of Object.keys(regs)) delete regs[k]; telaLogin();
+  }
+  function telaLogin(msg, dono) {
+    limparTimers(); menuBaixo(false); $('rodape').replaceChildren(); $('topo').hidden = true;
+    const campo = (rot, at) => { const i = el('input', Object.assign({ class: 'in' }, at)); return [i, el('label', { class: 'campo', for: at.id }, rot, i)]; };
+    const erro = el('p', { class: 'erro', id: 'erroLogin', role: 'status' }, msg || '');
+    const tentar = (f) => async (e) => { e.preventDefault(); erro.textContent = 'Entrando…'; try { guardar(comSessao(await f())); erro.textContent = ''; await iniciar(); } catch (x) { erro.textContent = x.message === 'Failed to fetch' ? 'Sem internet. Tente de novo.' : x.message; } };
+    let corpo;
+    if (dono) {
+      const [email, c1] = campo('E-mail', { type: 'email', id: 'email', autocomplete: 'username', inputmode: 'email' }), [senha, c2] = campo('Senha', { type: 'password', id: 'senha', autocomplete: 'current-password' });
+      corpo = el('form', { onsubmit: tentar(() => pedir('/auth/v1/token?grant_type=password', { metodo: 'POST', corpo: { email: email.value.trim(), password: senha.value }, semToken: true })) }, el('h1', null, 'Entrar como dono'),
+        el('button', { class: 'b2', type: 'button', onclick: () => { location.href = API + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(location.origin + location.pathname); } }, 'Entrar com Google'), c1, c2, el('button', { class: 'b1', id: 'entrar', type: 'submit' }, 'Entrar'), erro,
+        el('button', { class: 'txt-b', type: 'button', onclick: () => telaLogin() }, 'Voltar para nome e código'));
+    } else {
+      const [nome, c1] = campo('Seu nome', { id: 'nome', autocomplete: 'name', maxlength: 60 }), [cod, c2] = campo('Código da loja', { id: 'codigo', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', maxlength: 16, placeholder: 'Peça ao dono da loja' });
+      corpo = el('form', { onsubmit: tentar(async () => {
+        if (nome.value.trim().length < 2 || !cod.value.trim()) throw new Error('Preencha o seu nome e o código da loja.');
+        return pedir('/functions/v1/entrar-equipe', { metodo: 'POST', corpo: { nome: nome.value.trim(), codigo: cod.value, aparelho: L.nomeAparelho(navigator.userAgent, true) }, semToken: true });
+      }) }, el('h1', null, 'Entrar na loja'), c1, c2, el('button', { class: 'b1', id: 'entrar', type: 'submit' }, 'Entrar'), erro,
+        el('p', { class: 'cinza' }, 'Só na primeira vez em cada aparelho. É o dono da loja? ', el('button', { class: 'txt-b', id: 'souDono', type: 'button', onclick: () => telaLogin('', true) }, 'Entre com Google ou e-mail')));
+    }
+    $('tela').replaceChildren(el('div', { class: 'login' }, el('div', { class: 'login-topo' }, U.marca(34)), corpo));
   }
   function limparTimers() { while (timers.length) clearInterval(timers.pop()); }
 
   function render() {
     limparTimers();
-    $('nav').hidden = false;
-    document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.aba === aba));
     $('rodape').replaceChildren();
     if (conversaAberta) return telaChat();
-    cabecalho(loja.nome, { conversas: 'Conversas', numeros: 'Números', pedidos: 'Pedidos', agenda: 'Agenda' }[aba]);
-    if (aba === 'conversas') telaConversas();
-    if (aba === 'numeros') telaNumeros();
-    if (aba === 'pedidos') telaPedidos();
-    if (aba === 'agenda') telaAgenda();
+    if (!ABAS().some(([k]) => k === aba)) aba = 'conversas';
+    menuBaixo(true); cabecalho(ABAS().find(([k]) => k === aba)[1]);
+    ({ conversas: telaConversas, placas: telaPlacas, numeros: telaNumeros, agenda: telaAgenda })[aba]();
   }
 
-  const iniciais = (n) => (String(n || '?').replace(/[^A-Za-zÀ-ú ]/g, '').split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]).join('') || '#').toUpperCase();
   const hora = (t) => new Date(t * 1000).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   function quando(t) {
     const d = new Date(t * 1000), hoje = new Date(); const ontem = new Date(); ontem.setDate(hoje.getDate() - 1);
@@ -131,43 +149,58 @@
     const ct = regs['contato:' + chave] || null;
     const ls = lancs().filter((l) => l.chave === chave);
     const deve = ls.filter((l) => !l.pago && l.valor != null).reduce((a, l) => a + l.valor, 0);
-    const etqs = ((ct && ct.etiquetas) || []).map((id) => (prefs.etiquetas || L.ETIQUETAS_PADRAO).find((e) => e.id === id)).filter(Boolean);
-    return { ct, ls, deve, etqs, nome: (ct && ct.nomeSalvo) || null };
+    const etqs = mod('placasweb') ? [] : ((ct && ct.etiquetas) || []).map((id) => (prefs.etiquetas || L.ETIQUETAS_PADRAO).find((e) => e.id === id)).filter(Boolean);
+    const itens = L.placasDoCliente(ls, ct);
+    return { ct, ls, deve, etqs, itens, p: L.placaPrincipal(itens), nome: (ct && ct.nomeSalvo) || null };
   }
 
+  const texto = (st) => L.STATUS[st] || 'Documento lido';
   function telaConversas() {
-    const busca = el('input', { class: 'busca', placeholder: '🔎 Buscar conversa', value: buscaConv, oninput: (e) => { buscaConv = e.target.value; desenhar(); } });
-    const caixa = el('div', { class: 'lista' });
+    const busca = el('input', { class: 'busca', placeholder: 'Buscar ' + L.seg().item + ' ou cliente', 'aria-label': 'Buscar', type: 'search', value: buscaConv, oninput: (e) => { buscaConv = e.target.value; desenhar(); } });
+    const caixa = el('div');
     function desenhar() {
       const q = buscaConv.trim().toLowerCase();
-      const itens = conversas.filter((c) => !q || (infoCliente(c.chave).nome || c.nome || c.telefone || '').toLowerCase().includes(q) || (c.telefone || '').includes(q));
+      const itens = conversas.filter((c) => { if (!q) return true; const i = infoCliente(c.chave); return (i.nome || c.nome || '').toLowerCase().includes(q) || (c.telefone || '').includes(q) || i.itens.some((x) => String(x.placa).toLowerCase().includes(q.replace(/[^a-z0-9]/g, '') || q)); });
       caixa.replaceChildren(...(itens.length ? itens.map((c) => {
         const i = infoCliente(c.chave);
-        return el('div', { class: 'linha', 'data-chave': c.chave, onclick: () => { conversaAberta = c; render(); } },
-          el('div', { class: 'av' }, c.grupo ? '👥' : iniciais(i.nome || c.nome)),
-          el('div', { class: 'meio' },
-            el('div', { class: 'l1' }, el('b', null, i.nome || c.nome || '+' + c.telefone), el('small', null, c.t ? quando(c.t) : '')),
-            el('div', { class: 'l2' }, el('span', { class: 'prev' }, (c.ultima_minha ? '✓ ' : '') + (c.ultima || '')),
-              i.etqs.slice(0, 2).map((e) => el('span', { class: 'etq', style: 'background:' + e.cor }, e.nome)),
-              i.deve > 0 ? el('span', { class: 'deve' }, 'deve ' + L.formatarValor(i.deve)) : '',
-              c.nao_lidas > 0 ? el('span', { class: 'badge' }, String(c.nao_lidas)) : '')));
-      }) : [el('div', { class: 'vazio' }, conversas.length ? 'Nada encontrado.' : 'Nenhuma conversa ainda. Elas aparecem aqui quando o PC da loja estiver com o WhatsApp Web aberto e a extensão ligada.')]));
+        return el('button', { class: 'linha', 'data-chave': c.chave, onclick: () => { conversaAberta = c; fichaAberta = false; render(); } },
+          el('span', { class: 'av' }, U.iniciais(i.nome || c.nome)),
+          el('span', { class: 'meio' },
+            el('span', { class: 'l1' }, el('span', { class: 'nm' }, i.nome || c.nome || '+' + c.telefone), el('span', { class: 'tm' }, c.t ? quando(c.t) : '')),
+            el('span', { class: 'l2' }, i.p && !c.grupo ? [U.placa(i.p.placa, 16), el('span', { class: 'sit ' + (i.p.status || 'lida') }, texto(i.p.status)), el('span', { class: 'espaco' })] : el('span', { class: 'prev' }, (c.ultima_minha ? 'Você: ' : '') + (c.ultima || '')),
+              i.etqs.slice(0, 2).map((e) => el('span', { class: 'mini-etq', style: 'background:' + e.cor }, e.nome)),
+              c.nao_lidas > 0 ? el('span', { class: 'badge-n' }, String(c.nao_lidas)) : '')));
+      }) : [el('div', { class: 'vazio' }, conversas.length ? 'Nada encontrado.' : 'Nenhuma conversa ainda. Elas aparecem aqui quando o computador da loja estiver com o WhatsApp Web aberto.')]));
     }
     desenhar();
-    $('tela').replaceChildren(busca, caixa);
+    $('tela').replaceChildren(el('div', { class: 'cx-b' }, busca), caixa);
     timers.push(setInterval(async () => { try { await puxarConversas(); desenhar(); } catch (e) { /* tenta de novo */ } }, 20000));
+  }
+
+  function blocoPlaca(x) {
+    const f = x.ficha || {}, campo = (r, v) => v && el('div', { class: 'fc-linha' }, el('span', { class: 'fc-rot' }, r), el('span', { class: 'val' }, v),
+      el('button', { class: 'ico', 'aria-label': 'Copiar ' + r, onclick: (e) => { const b = e.currentTarget; navigator.clipboard.writeText(r === 'CPF/CNPJ' ? v.replace(/\D/g, '') : v).then(() => { b.replaceChildren(U.icone('check', 18)); setTimeout(() => b.replaceChildren(U.icone('copiar', 18)), 1200); }); } }, U.icone('copiar', 18)));
+    return el('div', { class: 'bloco-pl' }, el('div', { class: 'bp-t' }, U.placa(x.placa, 20), el('span', { class: 'cinza' }, 'Chegou ' + U.quando(x.chegou).toLowerCase()), el('span', { class: 'espaco' }), el('span', { class: 'sit ' + (x.status || 'lida') }, texto(x.status))),
+      x.lanc && x.lanc.valor != null ? el('div', { class: 'cinza' }, L.formatarValor(x.lanc.valor) + (x.lanc.pago ? ', pago' : ', a pagar')) : '',
+      campo('Nome', f.nome), campo('CPF/CNPJ', f.doc), campo('Renavam', f.renavam), campo('Chassi', f.chassi));
   }
 
   async function telaChat() {
     const c = conversaAberta;
     const i = infoCliente(c.chave);
-    cabecalho(i.nome || c.nome || '+' + c.telefone, c.grupo ? 'grupo' : (c.telefone ? '+' + c.telefone : ''), () => { conversaAberta = null; render(); });
-    $('nav').hidden = true;
+    cabecalho(i.nome || c.nome || '+' + c.telefone, () => { conversaAberta = null; render(); });
+    menuBaixo(false);
     const chat = el('div', { class: 'chat', id: 'chat' });
-    const ficha = c.grupo ? null : el('div', { class: 'ficha' }, i.etqs.map((e) => el('span', { class: 'etq', style: 'background:' + e.cor }, e.nome)),
-      i.ls.length ? el('span', null, i.ls.length + ' ' + (i.ls.length === 1 ? L.seg().item : L.seg().itens)) : '', i.deve > 0 ? el('span', { class: 'deve' }, 'deve ' + L.formatarValor(i.deve)) : '',
-      i.ls[0] ? el('span', null, '· último: ', el('span', { class: 'placa' }, L.formatarPlaca(i.ls[0].placa)), ' ' + (L.STATUS[i.ls[0].status] || '')) : '');
-    $('tela').replaceChildren(...[ficha, chat].filter(Boolean));
+    const temFicha = !c.grupo && (i.itens.length || (i.ct && i.ct.notas));
+    const faixa = el('div', { class: 'ficha' }), painel = el('div', { class: 'ficha-aberta', id: 'ficha' });
+    const desenharFicha = () => {
+      faixa.replaceChildren(...[i.p ? U.placa(i.p.placa, 24) : el('span', { class: 'cinza' }, 'Sem ' + L.seg().item), i.p && el('span', { class: 'sit ' + (i.p.status || 'lida') }, texto(i.p.status)), el('span', { class: 'espaco' }),
+        el('button', { class: 'txt-b', id: 'verFicha', 'aria-expanded': String(fichaAberta), onclick: () => { fichaAberta = !fichaAberta; desenharFicha(); } }, fichaAberta ? 'Fechar ficha' : 'Ver ficha')].filter(Boolean));
+      painel.hidden = !fichaAberta;
+      if (fichaAberta) painel.replaceChildren(...i.itens.slice(0, 20).map(blocoPlaca), i.ct && i.ct.notas ? el('div', { class: 'bloco-pl' }, el('b', null, 'Anotações'), el('p', { class: 'nota' }, i.ct.notas)) : '');
+    };
+    if (temFicha) desenharFicha();
+    $('tela').replaceChildren(...[temFicha && el('div', { class: 'gruda' }, faixa, painel), chat].filter(Boolean));
     let msgs = [], fila = [];
     async function puxar() {
       const [m, f] = await Promise.all([
@@ -180,27 +213,27 @@
       const fundo = $('tela').scrollHeight - $('tela').scrollTop - $('tela').clientHeight < 80;
       const filhos = [];
       let diaAnt = '';
-      const rotMidia = { image: '📷 Foto', video: '🎥 Vídeo', audio: '🎵 Áudio', ptt: '🎤 Áudio', document: '📄 Documento', sticker: 'Figurinha', location: '📍 Localização', vcard: '👤 Contato' };
+      const rotMidia = { image: 'Foto', video: 'Vídeo', audio: 'Áudio', ptt: 'Áudio', document: 'Documento', sticker: 'Figurinha', location: 'Localização', vcard: 'Contato' };
       for (const m of msgs) {
         const d = new Date(m.t * 1000).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
         if (d !== diaAnt) { filhos.push(el('div', { class: 'dia' }, d)); diaAnt = d; }
-        const midia = m.tipo && m.tipo !== 'chat' ? el('i', null, (rotMidia[m.tipo] || '📎 Mídia') + (m.texto ? '\n' : '')) : '';
-        filhos.push(el('div', { class: 'b' + (m.de_mim ? ' eu' : '') }, midia, m.texto || '', el('small', null, hora(m.t) + (m.de_mim ? ' ✓✓' : ''))));
+        const midia = m.tipo && m.tipo !== 'chat' ? el('i', null, (rotMidia[m.tipo] || 'Mídia') + (m.texto ? '\n' : '')) : '';
+        filhos.push(el('div', { class: 'b' + (m.de_mim ? ' meu' : '') }, midia, m.texto || '', el('small', null, hora(m.t))));
       }
       // mensagens escritas aqui que ainda não apareceram no espelho
       const textosRecentes = new Set(msgs.filter((m) => m.de_mim).slice(-30).map((m) => m.texto));
       for (const f of fila) {
         if (f.estado === 'enviada' && textosRecentes.has(f.texto)) continue;
         if (f.estado === 'enviada' && Date.now() - Date.parse(f.enviado_em || f.criado_em) > 5 * 60000) continue;
-        const est = { pendente: '⏳ aguardando o PC da loja', enviando: '⏳ enviando…', enviada: '✓ enviada', falhou: '✖ não saiu: ' + (f.erro || '') }[f.estado] || f.estado;
-        filhos.push(el('div', { class: 'b eu', 'data-fila': f.id }, f.texto, el('small', { class: 'estado' }, est)));
+        const est = { pendente: 'aguardando o computador da loja', enviando: 'enviando…', enviada: 'enviada', falhou: 'não saiu: ' + (f.erro || '') }[f.estado] || f.estado;
+        filhos.push(el('div', { class: 'b meu', 'data-fila': f.id }, f.texto, el('small', { class: 'estado' }, est)));
       }
-      if (!filhos.length) filhos.push(el('div', { class: 'vazio' }, 'Sem mensagens espelhadas desta conversa ainda.'));
+      if (!filhos.length) filhos.push(el('div', { class: 'vazio' }, 'Ainda não há mensagens desta conversa aqui.'));
       chat.replaceChildren(...filhos);
       if (fundo || !desenhar.feito) { $('tela').scrollTop = $('tela').scrollHeight; desenhar.feito = true; }
     }
     // caixa de mensagem
-    const tx = el('textarea', { id: 'msg', rows: 1, placeholder: c.grupo ? 'Grupos: responda pelo WhatsApp' : 'Mensagem', disabled: c.grupo ? true : null, oninput: () => { tx.style.height = 'auto'; tx.style.height = Math.min(120, tx.scrollHeight) + 'px'; } });
+    const tx = el('textarea', { id: 'msg', 'aria-label': 'Mensagem', rows: 1, placeholder: c.grupo ? 'Grupos: responda pelo WhatsApp' : 'Mensagem', disabled: c.grupo ? true : null, oninput: () => { tx.style.height = 'auto'; tx.style.height = Math.min(120, tx.scrollHeight) + 'px'; } });
     const enviar = async () => {
       const texto = tx.value.trim();
       if (!texto || c.grupo) return;
@@ -213,8 +246,8 @@
       } catch (e) { tx.value = texto; alertaChat('Não consegui enviar: ' + e.message); }
     };
     function alertaChat(t) { $('rodape').querySelector('.aviso-pc').textContent = t; }
-    $('rodape').replaceChildren(el('div', { class: 'aviso-pc' }, c.grupo ? '' : 'Sai pelo PC da loja (precisa estar com o WhatsApp Web aberto).'),
-      el('div', { class: 'rodape-chat' }, tx, el('button', { class: 'enviar', id: 'enviar', 'aria-label': 'Enviar', disabled: c.grupo ? true : null, onclick: enviar }, '➤')));
+    $('rodape').replaceChildren(el('div', { class: 'aviso-pc' }, c.grupo ? '' : 'Sai pelo computador da loja'),
+      el('div', { class: 'rodape-chat' }, tx, el('button', { class: 'enviar', id: 'enviar', 'aria-label': 'Enviar', disabled: c.grupo ? true : null, onclick: enviar }, U.icone('envia', 20))));
     tx.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(pointer: fine)').matches) { e.preventDefault(); enviar(); } });
     try { await puxar(); } catch (e) { /* mostra vazio */ }
     desenhar();
@@ -231,43 +264,48 @@
       el('div', { class: 'cards' }, card(L.formatarValor(n.hoje.total), 'Hoje (' + n.hoje.qtd + ')'), card(L.formatarValor(n.mes.total), 'Este mês (' + n.mes.qtd + ')'),
         card(L.formatarValor(n.tudo.aReceber), 'A receber'), card(L.formatarValor(n.ticket), 'Ticket médio')),
       el('h3', null, 'Por etapa'), ...n.porStatus.map((s) => el('div', { class: 'item' }, el('div', { class: 't' }, el('span', null, s.nome), el('b', null, String(s.qtd))))),
-      el('h3', null, 'Quem mais deve'), ...(n.devedores.length ? n.devedores.map((d) => el('div', { class: 'item' }, el('div', { class: 't' }, el('span', null, d.nome), el('b', null, L.formatarValor(d.deve))))) : [el('div', { class: 'vazio' }, 'Ninguém devendo. 🎉')]),
-      el('h3', null, '🏆 Vendedores (30 dias)'), ...rank.map((r) => el('div', { class: 'item' }, el('div', { class: 't' }, el('span', null, r.nome), el('b', null, L.formatarValor(r.total))),
+      el('h3', null, 'Quem mais deve'), ...(n.devedores.length ? n.devedores.map((d) => el('div', { class: 'item' }, el('div', { class: 't' }, el('span', null, d.nome), el('b', null, L.formatarValor(d.deve))))) : [el('div', { class: 'vazio' }, 'Ninguém devendo.')]),
+      el('h3', null, 'Vendedores (30 dias)'), ...rank.map((r) => el('div', { class: 'item' }, el('div', { class: 't' }, el('span', null, r.nome), el('b', null, L.formatarValor(r.total))),
         el('div', { class: 'rank' }, el('div', { class: 'bar', style: 'width:' + Math.round((r.total / max) * 100) + '%' }), el('small', null, r.qtd + ' · recebido ' + L.formatarValor(r.recebido))))));
   }
 
-  function telaPedidos() {
-    const filtros = [['aPagar', 'A pagar'], ['producao', L.STATUS.producao], ['pronta', L.STATUS.pronta], ['todos', 'Todos']];
-    const busca = el('input', { class: 'busca', placeholder: '🔎 ' + L.maiuscula(L.seg().item) + ' ou cliente', value: buscaPed, oninput: (e) => { buscaPed = e.target.value; desenhar(); } });
-    const chips = el('div', { class: 'chips' });
-    const caixa = el('div');
-    function desenhar() {
-      chips.replaceChildren(...filtros.map(([k, t]) => el('button', { class: 'chip' + (filtroPed === k ? ' on' : ''), onclick: () => { filtroPed = k; desenhar(); } }, t)));
-      const q = buscaPed.trim().toLowerCase().replace(/[^a-z0-9à-ú ]/g, '');
-      let ls = lancs().sort((a, b) => (a.criadoEm < b.criadoEm ? 1 : -1));
-      if (filtroPed === 'aPagar') ls = ls.filter((l) => !l.pago && l.valor != null);
-      else if (filtroPed !== 'todos') ls = ls.filter((l) => l.status === filtroPed);
-      if (q) ls = ls.filter((l) => String(l.placa || '').toLowerCase().includes(q.replace(/ /g, '')) || String(l.nomeConversa || '').toLowerCase().includes(q));
-      caixa.replaceChildren(...(ls.length ? ls.slice(0, 200).map((l) => el('div', { class: 'item' },
-        el('div', { class: 't' }, el('span', { class: 'placa' }, L.formatarPlaca(l.placa)), el('b', null, l.valor != null ? L.formatarValor(l.valor) : '—')),
-        el('div', { class: 't' }, el('small', null, (l.nomeConversa || l.telefone || '—') + ' · ' + new Date(l.criadoEm).toLocaleDateString('pt-BR')),
-          el('small', null, (L.STATUS[l.status] || l.status) + ' · ' + (l.pago ? '✓ pago' : 'a pagar'))))) : [el('div', { class: 'vazio' }, 'Nada aqui.')]));
+  // placas por situação: prontas primeiro
+  function telaPlacas() {
+    const s = L.seg(), busca = el('input', { class: 'busca', type: 'search', placeholder: 'Buscar ' + s.item + ' ou cliente', 'aria-label': 'Buscar', value: buscaPed, oninput: (e) => { buscaPed = e.target.value; desenhar(); } }), caixa = el('div');
+    const GRUPOS = [['pronta', s.placa ? 'Prontas para retirar' : L.STATUS.pronta], ['producao', L.STATUS.producao], ['', 'Documento lido'], ['entregue', s.placa ? 'Entregues' : L.STATUS.entregue]];
+    function linhas() {
+      const ls = lancs(), usados = new Set(), r = [];
+      for (const ct of lista('contato')) {
+        const seus = L.daConversa(ls, { chave: ct.chave, telefone: ct.telefone, nome: ct.nome }).filter((l) => !usados.has(l.id)); seus.forEach((l) => usados.add(l.id));
+        for (const x of L.placasDoCliente(seus, ct)) r.push(Object.assign({}, x, { chave: ct.chave, cliente: ct.nomeSalvo || ct.nome || ct.telefone || (x.ficha && x.ficha.cliente) || 'Cliente' }));
+      }
+      for (const l of ls) if (!usados.has(l.id)) for (const x of L.placasDoCliente([l], null)) r.push(Object.assign({}, x, { chave: l.chave || '', cliente: l.nomeConversa || l.telefone || 'Cliente' }));
+      return r.sort((a, b) => b.t - a.t);
     }
-    desenhar();
-    $('tela').replaceChildren(busca, chips, caixa);
+    function desenhar() {
+      const q = buscaPed.trim().toLowerCase(), qp = q.replace(/[^a-z0-9]/g, '');
+      const todas = linhas().filter((x) => !q || (qp && L.soPlaca(x.placa).toLowerCase().includes(qp)) || x.cliente.toLowerCase().includes(q));
+      const max = q || filtroPl ? 300 : 30;
+      caixa.replaceChildren(...(todas.length ? GRUPOS.flatMap(([k, t]) => {
+        const g = todas.filter((x) => x.status === k); if (!g.length) return [];
+        return [el('h2', { class: 'grupo' }, t + ', ' + g.length), ...g.slice(0, max).map((x) => { const cv = conversas.find((c) => c.chave === x.chave), hora = x.status === 'pronta' && x.prontaEm ? 'Pronta ' + U.quando(x.prontaEm).toLowerCase() : x.status === 'entregue' && x.entregueEm ? 'Entregue ' + U.quando(x.entregueEm).toLowerCase() : 'Chegou ' + U.quando(x.chegou).toLowerCase();
+          return el(cv ? 'button' : 'div', { class: 'linha pls', onclick: cv ? () => { conversaAberta = cv; fichaAberta = false; render(); } : null }, U.placa(x.placa, 21), el('span', { class: 'meio' }, el('span', { class: 'nm' }, x.cliente), el('span', { class: 'cinza' }, hora + (!mod('placasweb') && x.lanc && x.lanc.valor != null ? ', ' + L.formatarValor(x.lanc.valor) + (x.lanc.pago ? ' pago' : ' a pagar') : '')))); }),
+          g.length > max ? el('div', { class: 'mais-linhas' }, el('button', { class: 'txt-b', onclick: () => { filtroPl = 'tudo'; desenhar(); } }, 'Mostrar todas')) : ''];
+      }) : [el('div', { class: 'vazio' }, q ? 'Nada encontrado.' : 'Nada por aqui ainda.')]));
+    }
+    desenhar(); $('tela').replaceChildren(el('div', { class: 'cx-b' }, busca), caixa);
   }
 
   function telaAgenda() {
     const itens = X.itensDaAgenda({ lembretes: lista('lembrete'), agendadas: lista('agendada'), compromissos: lista('compromisso') })
       .filter((x) => new Date(x.quando).getTime() > Date.now() - 864e5 && !(x.fonte === 'agendada' && x.feito));
     const porDia = X.porDia(itens);
-    const icone = { evento: '📌', servico: '🛠', lembrete: '⏰', mensagem: '📅' };
     const dias = Object.keys(porDia).sort().slice(0, 30);
     $('tela').replaceChildren(...(dias.length ? dias.flatMap((k) => {
       const [a, m, d] = k.split('-').map(Number);
       return [el('h3', null, new Date(a, m - 1, d).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })),
-        ...porDia[k].map((x) => el('div', { class: 'item' }, el('div', { class: 't' }, el('b', null, icone[x.tipo] + ' ' + new Date(x.quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ' ' + (x.fonte === 'compromisso' ? x.titulo : x.fonte === 'lembrete' ? 'Lembrete' : 'Mensagem agendada')),
-          x.preco != null && x.preco !== '' ? el('span', null, L.formatarValor(Number(x.preco)) + (x.pago ? ' ✓' : '')) : ''),
+        ...porDia[k].map((x) => el('div', { class: 'item' }, el('div', { class: 't' }, el('b', null, new Date(x.quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ' ' + (x.fonte === 'compromisso' ? x.titulo : x.fonte === 'lembrete' ? 'Lembrete' : 'Mensagem agendada')),
+          x.preco != null && x.preco !== '' ? el('span', null, L.formatarValor(Number(x.preco)) + (x.pago ? ', pago' : '')) : ''),
           x.nome ? el('small', null, x.nome) : '', x.fonte !== 'compromisso' ? el('div', null, x.titulo) : x.notas ? el('div', null, x.notas) : '',
           x.fonte === 'compromisso' ? el('div', null, el('a', { href: X.linkGoogleAgenda(x), target: '_blank', rel: 'noopener' }, 'Adicionar ao Google Agenda')) : ''))];
     }) : [el('div', { class: 'vazio' }, 'Nada marcado para os próximos dias.')]));
@@ -283,17 +321,24 @@
       const u = await pedir('/auth/v1/user'); sessao.user = { id: u.id, email: u.email }; guardar(sessao);
     } else if (h.get('error')) { history.replaceState(null, '', location.pathname); return telaLogin(traduzir(h.get('error_description') || h.get('error'))); }
     if (!sessao) return telaLogin();
+    limparTimers(); menuBaixo(false); $('topo').hidden = true;
     $('tela').replaceChildren(el('div', { class: 'vazio' }, 'Carregando…'));
     try {
-      await carregarConta();
-      if (!loja) { cabecalho('Painel no celular'); $('sair').hidden = false; $('tela').replaceChildren(el('div', { class: 'vazio' }, 'Sua conta (' + sessao.user.email + ') ainda não está em nenhuma loja. Peça o código da loja ao dono e entre pela extensão no PC.')); return; }
+      const conta = await carregarConta();
+      if (!loja) {
+        const l = conta && conta.loja;
+        $('tela').replaceChildren(el('div', { class: 'pagina' }, el('h1', null, l ? 'Loja sem acesso agora' : 'Você ainda não está em uma loja'), el('p', { class: 'cinza' }, l ? 'A loja ' + l.nome + ' está bloqueada ou o período de uso terminou. Fale com o suporte.' : 'Saia e entre de novo com o seu nome e o código da loja.'), el('button', { class: 'b1 largo', id: 'sair', onclick: sair }, 'Sair e entrar com o código')));
+        return;
+      }
       await Promise.all([puxarRegistros(), puxarConversas(), puxarMembros()]);
+      pedir('/rest/v1/rpc/marcar_visto', { metodo: 'POST', corpo: { p_loja: loja.id, p_aparelho: L.nomeAparelho(navigator.userAgent, true) } }).catch(() => {});
       render();
-      setInterval(async () => { if (!sessao || !loja) return; try { await puxarRegistros(); if (!conversaAberta && aba !== 'conversas') render(); } catch (e) { /* tenta de novo */ } }, 60000);
-    } catch (e) { if (sessao) $('tela').replaceChildren(el('div', { class: 'vazio' }, 'Não consegui carregar: ' + e.message)); }
+    } catch (e) {
+      if (sessao) $('tela').replaceChildren(el('div', { class: 'pagina' }, el('h1', null, 'Não consegui carregar'), el('p', { class: 'cinza' }, e.message === 'Failed to fetch' ? 'Parece que o celular está sem internet.' : e.message), el('button', { class: 'b1 largo', onclick: iniciar }, 'Tentar de novo'), el('button', { class: 'b2 largo', id: 'sair', onclick: sair }, 'Sair')));
+    }
   }
-  document.querySelectorAll('#nav button').forEach((b) => b.addEventListener('click', () => { aba = b.dataset.aba; conversaAberta = null; render(); $('tela').scrollTop = 0; }));
-  $('sair').addEventListener('click', async () => { try { await pedir('/auth/v1/logout', { metodo: 'POST' }); } catch (e) { /* já saiu */ } guardar(null); loja = null; telaLogin(); });
-  $('atualizar').addEventListener('click', async () => { try { await Promise.all([puxarRegistros(), puxarConversas()]); render(); } catch (e) { /* sem rede */ } });
+  setInterval(async () => { if (!sessao || !loja) return; try { await puxarRegistros(); if (!conversaAberta && aba !== 'conversas' && $('conta') && !(document.activeElement && document.activeElement.classList.contains('busca'))) render(); } catch (e) { /* tenta de novo */ } }, 60000);
+  const escuro = matchMedia('(prefers-color-scheme: dark)'), tema = () => document.body.classList.toggle('escuro', escuro.matches);
+  escuro.addEventListener('change', tema); tema();
   iniciar();
 })();
